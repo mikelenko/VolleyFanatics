@@ -1,0 +1,12 @@
+{
+    "mcpServers": {
+        "sqlite-volley": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "@anthropic-ai/mcp-server-sqlite",
+                "C:/Users/micha/.gemini/antigravity/scratch/data/volley_fanatics.db"
+            ]
+        }
+    }
+}

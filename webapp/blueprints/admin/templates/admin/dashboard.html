@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - VolleyFanatics Admin{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1.5rem;">Dashboard</h2>
+
+<div class="card">
+    <h2>Database Statistics</h2>
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-value">{{ stats.total_matches }}</div>
+            <div class="stat-label">Total Matches</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value">{{ stats.finished_matches }}</div>
+            <div class="stat-label">Finished Matches</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value">{{ stats.total_events }}</div>
+            <div class="stat-label">Total Events</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value">{{ stats.total_players }}</div>
+            <div class="stat-label">Players</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value">{{ stats.total_teams }}</div>
+            <div class="stat-label">Teams</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value"
+                style="color: {{ 'var(--danger-color)' if stats.matches_without_events > 0 else 'var(--success-color)' }}">
+                {{ stats.matches_without_events }}</div>
+            <div class="stat-label">Matches Without Events</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Scraping Actions</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.875rem;">
+        Step 1: Populate match list and widget URLs
+    </p>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <form action="{{ url_for('admin.scrape_season') }}" method="POST"
+            style="display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <select name="season"
+                style="padding: 0.75rem; border: none; border-radius: 0.5rem; background: #2a3441; color: white; cursor: pointer; margin: 0; width: auto;">
+                <option value="2025/2026" selected>2025/2026</option>
+                <option value="2024/2025">2024/2025</option>
+                <option value="2023/2024">2023/2024</option>
+                <option value="2022/2023">2022/2023</option>
+                <option value="2021/2022">2021/2022</option>
+                <option value="2020/2021">2020/2021</option>
+            </select>
+            <select name="mode"
+                style="padding: 0.75rem; border: none; border-radius: 0.5rem; background: #2a3441; color: white; cursor: pointer; margin: 0; width: auto;">
+                <option value="update" selected>Update</option>
+                <option value="replace">Replace</option>
+            </select>
+            <button type="submit" class="btn" style="border-radius: 0.5rem; white-space: nowrap; margin: 0;">Populate
+                Matches & URLs</button>
+        </form>
+
+        <form action="{{ url_for('admin.scrape_teams') }}" method="POST"
+            style="display: inline-flex; align-items: center; gap: 0.5rem;">
+            <select name="season"
+                style="padding: 0.75rem; border: none; border-radius: 0.5rem; background: #2a3441; color: white; cursor: pointer; margin: 0; width: auto;">
+                <option value="all">All Seasons</option>
+                <option value="2025/2026" selected>2025/2026</option>
+                <option value="2024/2025">2024/2025</option>
+                <option value="2023/2024">2023/2024</option>
+                <option value="2022/2023">2022/2023</option>
+                <option value="2021/2022">2021/2022</option>
+                <option value="2020/2021">2020/2021</option>
+            </select>
+            <button type="submit" class="btn btn-success">Scrape Teams</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <h2>🔄 Bulk Season Scraping</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.875rem;">
+        Step 2: Scrape all matches with widget URLs (events, lineups, rotations)
+    </p>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+        <form action="{{ url_for('admin.scrape_season_matches') }}" method="POST"
+            style="display: inline-flex; align-items: center; gap: 0.5rem;">
+            <select name="season"
+                style="padding: 0.75rem; border: none; border-radius: 0.5rem; background: #2a3441; color: white; cursor: pointer; margin: 0; width: auto;">
+                <option value="2025/2026" selected>2025/2026</option>
+                <option value="2024/2025">2024/2025</option>
+                <option value="2023/2024">2023/2024</option>
+                <option value="2022/2023">2022/2023</option>
+                <option value="2021/2022">2021/2022</option>
+                <option value="2020/2021">2020/2021</option>
+            </select>
+            <select name="mode"
+                style="padding: 0.75rem; border: none; border-radius: 0.5rem; background: #2a3441; color: white; cursor: pointer; margin: 0; width: auto;">
+                <option value="update" selected>Update</option>
+                <option value="replace">Replace</option>
+            </select>
+            <button type="submit" class="btn btn-success"
+                style="border-radius: 0.5rem; white-space: nowrap; margin: 0;">Scrape All Matches in Season</button>
+        </form>
+
+        <form action="{{ url_for('admin.analyze_rotations') }}" method="POST" style="display: inline;">
+            <button type="submit" class="btn">Analyze Rotations</button>
+        </form>
+
+        <form action="{{ url_for('admin.analyze_sequences') }}" method="POST"
+            style="display: inline-flex; align-items: center; gap: 0.5rem;">
+            <select name="mode"
+                style="padding: 0.75rem; border: none; border-radius: 0.5rem; background: #2a3441; color: white; cursor: pointer; margin: 0; width: auto;">
+                <option value="new_matches" selected>New Matches</option>
+                <option value="new_sequences">New Sequences</option>
+                <option value="replace">Replace All</option>
+            </select>
+            <button type="submit" class="btn" style="background-color: var(--success-color);">Analyze Sequences</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Recent Jobs</h2>
+    {% if jobs %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Target</th>
+                <th>Status</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+            <tr>
+                <td>{{ job.id }}</td>
+                <td>{{ job.job_type }}</td>
+                <td>{{ job.target_id or '-' }}</td>
+                <td><span class="status status-{{ job.status }}">{{ job.status }}</span></td>
+                <td>{{ job.created_at.strftime('%Y-%m-%d %H:%M') if job.created_at else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--text-secondary);">No jobs yet.</p>
+    {% endif %}
+</div>
+
+<!-- Progress Modal -->
+<div id="pipeline-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+    background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center;">
+    <div style="background: var(--card-bg); border-radius: 1rem; padding: 2rem; width: 90%; max-width: 600px; 
+        border: 1px solid var(--border-color); max-height: 80vh; overflow-y: auto;">
+        <h2 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span id="modal-icon">⏳</span>
+            <span id="modal-title">Running Pipeline...</span>
+        </h2>
+
+        <!-- Progress Bar -->
+        <div
+            style="background: var(--bg-color); border-radius: 0.5rem; height: 24px; overflow: hidden; margin-bottom: 1.5rem;">
+            <div id="progress-bar" style="height: 100%; background: linear-gradient(90deg, var(--accent-color), var(--success-color)); 
+                width: 0%; transition: width 0.3s ease; display: flex; align-items: center; justify-content: center;">
+                <span id="progress-text" style="font-size: 0.75rem; font-weight: 600; color: white;">0%</span>
+            </div>
+        </div>
+
+        <!-- Current Step -->
+        <div id="current-step" style="margin-bottom: 1.5rem; padding: 1rem; background: var(--bg-color); 
+            border-radius: 0.5rem; border-left: 3px solid var(--accent-color);">
+            <div style="font-weight: 600; margin-bottom: 0.25rem;">Initializing...</div>
+            <div id="current-message" style="color: var(--text-secondary); font-size: 0.875rem;">Please wait...</div>
+        </div>
+
+        <!-- Steps Log -->
+        <div id="steps-log" style="font-family: monospace; font-size: 0.8rem; max-height: 200px; overflow-y: auto;
+            background: var(--bg-color); border-radius: 0.5rem; padding: 1rem;">
+            <!-- Steps will be added here -->
+        </div>
+
+        <!-- Close Button -->
+        <button id="close-modal-btn" onclick="closeModal()" class="btn"
+            style="margin-top: 1.5rem; width: 100%; opacity: 0.5; cursor: not-allowed;" disabled>
+            Close
+        </button>
+    </div>
+</div>
+
+<script>
+    let eventSource = null;
+
+    function runPipeline() {
+        const season = document.getElementById('pipeline-season').value;
+        const modal = document.getElementById('pipeline-modal');
+        const btn = document.getElementById('run-pipeline-btn');
+        const closeBtn = document.getElementById('close-modal-btn');
+        const stepsLog = document.getElementById('steps-log');
+
+        // Show modal
+        modal.style.display = 'flex';
+        btn.disabled = true;
+        btn.textContent = '⏳ Running...';
+        closeBtn.disabled = true;
+        closeBtn.style.opacity = '0.5';
+        closeBtn.style.cursor = 'not-allowed';
+        stepsLog.innerHTML = '';
+
+        // Reset UI
+        document.getElementById('modal-icon').textContent = '⏳';
+        document.getElementById('modal-title').textContent = 'Running Pipeline...';
+        document.getElementById('progress-bar').style.width = '0%';
+        document.getElementById('progress-text').textContent = '0%';
+        document.getElementById('current-message').textContent = 'Starting...';
+
+        // Create form data
+        const formData = new FormData();
+        formData.append('season', season);
+
+        // Use fetch with streaming
+        fetch('{{ url_for("admin.run_pipeline") }}', {
+            method: 'POST',
+            body: formData
+        }).then(response => {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            function read() {
+                reader.read().then(({ done, value }) => {
+                    if (done) {
+                        onComplete();
+                        return;
+                    }
+
+                    const text = decoder.decode(value);
+                    const lines = text.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6).trim());
+                                updateProgress(data);
+                            } catch (e) {
+                                console.error('Parse error:', e, line);
+                            }
+                        }
+                    }
+
+                    read();
+                });
+            }
+
+            read();
+        }).catch(error => {
+            console.error('Pipeline error:', error);
+            document.getElementById('modal-icon').textContent = '❌';
+            document.getElementById('modal-title').textContent = 'Pipeline Failed';
+            document.getElementById('current-message').textContent = error.message;
+            onComplete();
+        });
+    }
+
+    function updateProgress(data) {
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const currentMessage = document.getElementById('current-message');
+        const stepsLog = document.getElementById('steps-log');
+
+        // Update progress bar
+        progressBar.style.width = data.progress + '%';
+        progressText.textContent = data.progress + '%';
+
+        // Update current message
+        currentMessage.textContent = data.message;
+
+        // Update step log
+        if (data.status === 'completed' && data.step !== 'done') {
+            addLogEntry('✅', data.step, 'Completed', 'var(--success-color)');
+        } else if (data.status === 'failed') {
+            addLogEntry('❌', data.step, data.error || 'Failed', 'var(--danger-color)');
+        } else if (data.status === 'running') {
+            // Update or add running indicator
+            const stepLabel = getStepLabel(data.step);
+            document.querySelector('#current-step > div').textContent = `Step ${data.step_number}/${data.total_steps}: ${stepLabel}`;
+        }
+
+        // Handle completion
+        if (data.step === 'done') {
+            if (data.status === 'completed') {
+                document.getElementById('modal-icon').textContent = '✅';
+                document.getElementById('modal-title').textContent = 'Pipeline Complete!';
+                document.querySelector('#current-step').style.borderLeftColor = 'var(--success-color)';
+            } else {
+                document.getElementById('modal-icon').textContent = '⚠️';
+                document.getElementById('modal-title').textContent = 'Pipeline Completed with Errors';
+                document.querySelector('#current-step').style.borderLeftColor = 'var(--warning-color)';
+            }
+            onComplete();
+        }
+    }
+
+    function addLogEntry(icon, step, message, color) {
+        const stepsLog = document.getElementById('steps-log');
+        const entry = document.createElement('div');
+        entry.style.marginBottom = '0.5rem';
+        entry.style.color = color;
+        entry.innerHTML = `${icon} <strong>${getStepLabel(step)}</strong>: ${message}`;
+        stepsLog.appendChild(entry);
+        stepsLog.scrollTop = stepsLog.scrollHeight;
+    }
+
+    function getStepLabel(step) {
+        const labels = {
+            'scrape_season': 'Scrape Season',
+            'populate_widget_urls': 'Populate Widget URLs',
+            'scrape_lineups': 'Scrape Lineups',
+            'analyze_rotations': 'Analyze Rotations',
+            'done': 'Done'
+        };
+        return labels[step] || step;
+    }
+
+    function onComplete() {
+        const btn = document.getElementById('run-pipeline-btn');
+        const closeBtn = document.getElementById('close-modal-btn');
+
+        btn.disabled = false;
+        btn.textContent = '▶ Run Full Pipeline';
+        closeBtn.disabled = false;
+        closeBtn.style.opacity = '1';
+        closeBtn.style.cursor = 'pointer';
+    }
+
+    function closeModal() {
+        document.getElementById('pipeline-modal').style.display = 'none';
+        // Refresh page to see updated jobs
+        window.location.reload();
+    }
+</script>
+{% endblock %}

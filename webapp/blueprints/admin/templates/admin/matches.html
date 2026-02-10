@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Matches - VolleyFanatics Admin{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1.5rem;">Matches</h2>
+
+<div class="card">
+    <!-- Filters -->
+    <form method="GET" style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; align-items: center;">
+        <div>
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.75rem;">Season</label>
+            <select name="season" style="padding: 0.5rem; margin: 0; width: auto;">
+                <option value="">All Seasons</option>
+                {% for s in seasons %}
+                <option value="{{ s }}" {{ 'selected' if s==current_season else '' }}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.75rem;">Status</label>
+            <select name="status" style="padding: 0.5rem; margin: 0; width: auto;">
+                <option value="">All Statuses</option>
+                <option value="FINISHED" {{ 'selected' if current_status=='FINISHED' else '' }}>Finished</option>
+                <option value="SCHEDULED" {{ 'selected' if current_status=='SCHEDULED' else '' }}>Scheduled</option>
+                <option value="LIVE" {{ 'selected' if current_status=='LIVE' else '' }}>Live</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.75rem;">Sort By</label>
+            <select name="sort" style="padding: 0.5rem; margin: 0; width: auto;">
+                <option value="date" {{ 'selected' if sort_by=='date' else '' }}>Date</option>
+                <option value="season" {{ 'selected' if sort_by=='season' else '' }}>Season</option>
+                <option value="home_team" {{ 'selected' if sort_by=='home_team' else '' }}>Home Team</option>
+                <option value="event_count" {{ 'selected' if sort_by=='event_count' else '' }}>Events</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="display: block; margin-bottom: 0.25rem; font-size: 0.75rem;">Order</label>
+            <select name="order" style="padding: 0.5rem; margin: 0; width: auto;">
+                <option value="desc" {{ 'selected' if sort_order=='desc' else '' }}>Descending</option>
+                <option value="asc" {{ 'selected' if sort_order=='asc' else '' }}>Ascending</option>
+            </select>
+        </div>
+
+        <div style="display: flex; align-items: flex-end;">
+            <button type="submit" class="btn" style="padding: 0.5rem 1rem;">Apply</button>
+        </div>
+
+        <div style="display: flex; align-items: flex-end;">
+            <a href="{{ url_for('admin.matches') }}" class="btn"
+                style="padding: 0.5rem 1rem; background: var(--text-secondary);">Reset</a>
+        </div>
+    </form>
+
+    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem;">
+        Showing {{ matches|length }} matches
+    </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Season</th>
+                <th>Home</th>
+                <th>Away</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th>Widget</th>
+                <th>Events</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for match in matches %}
+            <tr>
+                <td>{{ match.date[:10] if match.date else '-' }}</td>
+                <td style="font-size: 0.8rem; color: var(--text-secondary);">{{ match.season or '-' }}</td>
+                <td>{{ match.home_team or '-' }}</td>
+                <td>{{ match.away_team or '-' }}</td>
+                <td>{{ match.result_home }}-{{ match.result_away }}</td>
+                <td><span class="status status-{{ match.status|lower if match.status else 'unknown' }}">{{ match.status
+                        or '-' }}</span></td>
+                <td
+                    style="text-align: center; color: {{ 'var(--success-color)' if match.widget_url else 'var(--danger-color)' }}">
+                    {{ '✓' if match.widget_url else '✗' }}
+                </td>
+                <td style="color: {{ 'var(--success-color)' if match.event_count > 0 else 'var(--danger-color)' }}">{{
+                    match.event_count }}</td>
+                <td>
+                    <form action="{{ url_for('admin.scrape_match') }}" method="POST" style="display: inline;">
+                        <input type="hidden" name="match_id" value="{{ match.match_url_id }}">
+                        <button type="submit" class="btn"
+                            style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">Scrape</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

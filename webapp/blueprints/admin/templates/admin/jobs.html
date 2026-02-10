@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Jobs - VolleyFanatics Admin{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1.5rem;">Scraping Jobs</h2>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Target</th>
+                <th>Status</th>
+                <th>Started</th>
+                <th>Completed</th>
+                <th>Result/Error</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+            <tr>
+                <td>{{ job.id }}</td>
+                <td>{{ job.job_type }}</td>
+                <td>{{ job.target_id or '-' }}</td>
+                <td><span class="status status-{{ job.status }}">{{ job.status }}</span></td>
+                <td>{{ job.started_at.strftime('%Y-%m-%d %H:%M') if job.started_at else '-' }}</td>
+                <td>{{ job.completed_at.strftime('%Y-%m-%d %H:%M') if job.completed_at else '-' }}</td>
+                <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis;">
+                    {{ job.error_message or job.result or '-' }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

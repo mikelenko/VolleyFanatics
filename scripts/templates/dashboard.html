@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sequence Flow Graph - VolleySequence</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #3b82f6;
+            --border-color: #334155;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+        }
+
+        .sidebar {
+            width: 220px;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            margin: 0 0 2rem 0;
+            font-size: 1.25rem;
+        }
+
+        .nav-tab {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-secondary);
+            transition: background-color 0.2s;
+        }
+
+        .nav-tab:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        .nav-tab.active {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+        }
+
+        #cy {
+            flex: 1;
+            background-color: var(--card-bg);
+            border-radius: 1rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            background-color: var(--card-bg);
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.success {
+            background-color: var(--success-color);
+        }
+
+        .legend-dot.error {
+            background-color: var(--danger-color);
+        }
+
+        .legend-dot.context {
+            background-color: var(--accent-color);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-item {
+            background-color: var(--card-bg);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            background-color: #2563eb;
+        }
+
+        .btn-secondary {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <h2>VolleySequence</h2>
+        <nav>
+            <a href="/" class="nav-tab">
+                <span style="margin-right: 0.5rem;">🔨</span> Sequence Builder
+            </a>
+            <a href="/dashboard" class="nav-tab active">
+                <span style="margin-right: 0.5rem;">📊</span> Dashboard
+            </a>
+            <a href="/stats" class="nav-tab">
+                <span style="margin-right: 0.5rem;">🏆</span> Stats
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Sequence Flow Graph</h1>
+            <div class="controls">
+                <button class="btn" onclick="expandAll()">➕ Expand All</button>
+                <button class="btn" onclick="collapseAll()">➖ Collapse All</button>
+                <button class="btn btn-secondary" onclick="cy.fit()">Fit View</button>
+                <button class="btn btn-secondary" onclick="cy.zoom(cy.zoom() * 1.2)">Zoom +</button>
+                <button class="btn btn-secondary" onclick="cy.zoom(cy.zoom() / 1.2)">Zoom -</button>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-value" id="nodeCount">0</span> sequences
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="edgeCount">0</span> connections
+            </div>
+        </div>
+
+        <div id="cy"></div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-dot success"></div>
+                <span>Success (Skuteczny, POINT)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot error"></div>
+                <span>Error (Błąd, Zablokowany)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot context"></div>
+                <span>Context / Other</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Register dagre layout
+        cytoscape.use(cytoscapeDagre);
+
+        // Global state
+        let cy;
+        let allSequences = [];
+        let expandedNodes = new Set();
+        let childrenMap = {};  // parentId -> [childIds]
+        let parentMap = {};    // nodeId -> parentId
+
+        // Node color based on name
+        function getNodeColor(name) {
+            const lowerName = name.toLowerCase();
+            if (lowerName.includes('skuteczny') || lowerName.includes('point') || lowerName.includes('as ')) {
+                return '#10b981'; // success green
+            }
+            if (lowerName.includes('błąd') || lowerName.includes('blad') || lowerName.includes('zablokowany') || lowerName.includes('error')) {
+                return '#ef4444'; // error red
+            }
+            return '#3b82f6'; // context blue
+        }
+
+        // Build parent-child relationships
+        function buildRelationships(sequences) {
+            childrenMap = {};
+            parentMap = {};
+
+            sequences.forEach(seq => {
+                const nodeId = 'n' + seq.saved_sequence_id;
+                if (seq.parent_sequence_id) {
+                    const parentId = 'n' + seq.parent_sequence_id;
+                    parentMap[nodeId] = parentId;
+                    if (!childrenMap[parentId]) {
+                        childrenMap[parentId] = [];
+                    }
+                    childrenMap[parentId].push(nodeId);
+                }
+            });
+        }
+
+        // Check if node has children
+        function hasChildren(nodeId) {
+            return childrenMap[nodeId] && childrenMap[nodeId].length > 0;
+        }
+
+        // Get visible nodes (root + expanded descendants)
+        function getVisibleNodeIds() {
+            const visible = new Set();
+
+            allSequences.forEach(seq => {
+                const nodeId = 'n' + seq.saved_sequence_id;
+                const parentId = parentMap[nodeId];
+
+                // Root nodes are always visible
+                if (!parentId) {
+                    visible.add(nodeId);
+                } else {
+                    // Child is visible if all ancestors are expanded
+                    let currentParent = parentId;
+                    let allExpanded = true;
+                    while (currentParent) {
+                        if (!expandedNodes.has(currentParent)) {
+                            allExpanded = false;
+                            break;
+                        }
+                        currentParent = parentMap[currentParent];
+                    }
+                    if (allExpanded && (visible.has(parentId) || expandedNodes.has(parentId))) {
+                        visible.add(nodeId);
+                    }
+                }
+            });
+
+            // Second pass - ensure visibility chain
+            allSequences.forEach(seq => {
+                const nodeId = 'n' + seq.saved_sequence_id;
+                if (!parentMap[nodeId]) {
+                    visible.add(nodeId);
+                } else if (expandedNodes.has(parentMap[nodeId]) && visible.has(parentMap[nodeId])) {
+                    visible.add(nodeId);
+                }
+            });
+
+            return visible;
+        }
+
+        // Build graph elements for visible nodes
+        function buildGraphElements() {
+            const nodes = [];
+            const edges = [];
+            const visibleIds = getVisibleNodeIds();
+            const seqMap = {};
+
+            allSequences.forEach(seq => {
+                seqMap['n' + seq.saved_sequence_id] = seq;
+            });
+
+            allSequences.forEach(seq => {
+                const nodeId = 'n' + seq.saved_sequence_id;
+                if (!visibleIds.has(nodeId)) return;
+
+                const hasKids = hasChildren(nodeId);
+                const isExpanded = expandedNodes.has(nodeId);
+                const childCount = childrenMap[nodeId] ? childrenMap[nodeId].length : 0;
+
+                // Label with expand indicator
+                let label = seq.name;
+                if (hasKids) {
+                    label = (isExpanded ? '▼ ' : '▶ ') + label + ` (${childCount})`;
+                }
+
+                nodes.push({
+                    data: {
+                        id: nodeId,
+                        label: label,
+                        rawLabel: seq.name,
+                        occurrences: seq.cached_occurrences || 0,
+                        category: seq.category,
+                        color: getNodeColor(seq.name),
+                        hasChildren: hasKids,
+                        isExpanded: isExpanded
+                    }
+                });
+
+                // Edge to parent
+                if (seq.parent_sequence_id) {
+                    const parentId = 'n' + seq.parent_sequence_id;
+                    if (visibleIds.has(parentId)) {
+                        const parent = seqMap[parentId];
+                        const parentOcc = parent ? (parent.cached_occurrences || 0) : 0;
+                        const childOcc = seq.cached_occurrences || 0;
+                        // Cap at 100% and handle zero parent occurrences
+                        const conversionRate = parentOcc > 0 ? Math.min(100, (childOcc / parentOcc) * 100).toFixed(0) : (childOcc > 0 ? '?' : '0');
+
+                        edges.push({
+                            data: {
+                                id: 'e' + seq.saved_sequence_id,
+                                source: parentId,
+                                target: nodeId,
+                                label: conversionRate + '%',
+                                occurrences: childOcc
+                            }
+                        });
+                    }
+                }
+            });
+
+            return { nodes, edges };
+        }
+
+        // Toggle node expansion
+        function toggleNode(nodeId) {
+            if (expandedNodes.has(nodeId)) {
+                collapseDescendants(nodeId);
+                expandedNodes.delete(nodeId);
+            } else {
+                expandedNodes.add(nodeId);
+            }
+            refreshGraph();
+        }
+
+        function collapseDescendants(nodeId) {
+            if (childrenMap[nodeId]) {
+                childrenMap[nodeId].forEach(childId => {
+                    expandedNodes.delete(childId);
+                    collapseDescendants(childId);
+                });
+            }
+        }
+
+        // Expand all nodes
+        function expandAll() {
+            allSequences.forEach(seq => {
+                const nodeId = 'n' + seq.saved_sequence_id;
+                if (hasChildren(nodeId)) {
+                    expandedNodes.add(nodeId);
+                }
+            });
+            refreshGraph();
+        }
+
+        // Collapse all nodes
+        function collapseAll() {
+            expandedNodes.clear();
+            refreshGraph();
+        }
+
+        // Refresh graph with current visibility
+        function refreshGraph() {
+            const elements = buildGraphElements();
+
+            // Update stats
+            document.getElementById('nodeCount').textContent = elements.nodes.length;
+            document.getElementById('edgeCount').textContent = elements.edges.length;
+
+            cy.elements().remove();
+            cy.add([...elements.nodes, ...elements.edges]);
+
+            cy.layout({
+                name: 'dagre',
+                rankDir: 'LR',
+                nodeSep: 80,
+                rankSep: 200,
+                padding: 50,
+                edgeSep: 30,
+                animate: true,
+                animationDuration: 300
+            }).run();
+
+            setTimeout(() => cy.fit(50), 350);
+        }
+
+        // Initialize graph
+        async function initGraph() {
+            const response = await fetch('/api/saved_sequences');
+            allSequences = await response.json();
+
+            buildRelationships(allSequences);
+
+            const elements = buildGraphElements();
+
+            document.getElementById('nodeCount').textContent = elements.nodes.length;
+            document.getElementById('edgeCount').textContent = elements.edges.length;
+
+            cy = cytoscape({
+                container: document.getElementById('cy'),
+                elements: [...elements.nodes, ...elements.edges],
+                autoungrabify: true,
+                boxSelectionEnabled: false,
+                style: [
+                    {
+                        selector: 'node',
+                        style: {
+                            'label': 'data(label)',
+                            'text-wrap': 'wrap',
+                            'text-max-width': '300px',
+                            'font-family': 'Inter, system-ui, sans-serif',
+                            'font-size': '18px',
+                            'font-weight': '500',
+                            'text-valign': 'center',
+                            'text-halign': 'center',
+                            'color': '#f8fafc',
+                            'background-color': '#334155',
+                            'width': '340px',
+                            'height': '68px',
+                            'shape': 'rectangle',
+                            'padding': '0px',
+                            'cursor': 'pointer',
+                            'border-width': 2,
+                            'border-style': 'solid',
+                            'border-color': 'data(color)',
+                            'border-opacity': 0.7
+                        }
+                    },
+                    {
+                        selector: 'node[?hasChildren]',
+                        style: {
+                            'border-width': 3
+                        }
+                    },
+                    {
+                        selector: 'edge',
+                        style: {
+                            'width': 1.5,
+                            'line-color': '#94a3b8',
+                            'curve-style': 'bezier',
+                            'source-endpoint': '90deg',
+                            'target-endpoint': '270deg',
+                            'source-distance-from-node': 0,
+                            'target-distance-from-node': 0,
+                            'target-arrow-shape': 'none',
+                            'line-cap': 'round',
+                            'label': '',
+                            'text-opacity': 0
+                        }
+                    },
+                    {
+                        selector: 'edge:hover',
+                        style: {
+                            'label': 'data(label)',
+                            'text-opacity': 1,
+                            'font-size': '14px',
+                            'color': '#cbd5e1',
+                            'text-background-color': '#0f172a',
+                            'text-background-opacity': 0.8,
+                            'width': 2
+                        }
+                    },
+                    {
+                        selector: 'node:selected',
+                        style: {
+                            'background-color': '#475569',
+                            'border-color': '#fbbf24',
+                            'border-width': 3
+                        }
+                    },
+                    {
+                        selector: 'edge:selected',
+                        style: {
+                            'line-color': '#fbbf24',
+                            'target-arrow-color': '#fbbf24',
+                            'width': 2
+                        }
+                    }
+                ],
+                layout: {
+                    name: 'dagre',
+                    rankDir: 'LR',
+                    nodeSep: 60,
+                    rankSep: 300,
+                    padding: 80,
+                    edgeSep: 40,
+                    animate: true,
+                    animationDuration: 400
+                },
+                minZoom: 0.2,
+                maxZoom: 4,
+                wheelSensitivity: 0.3
+            });
+
+            // Hover effects
+            cy.on('mouseover', 'node', function (e) {
+                e.target.style('background-color', '#475569');
+            });
+
+            cy.on('mouseout', 'node', function (e) {
+                e.target.style('background-color', '#334155');
+            });
+
+            // Click to expand/collapse
+            cy.on('tap', 'node', function (e) {
+                const node = e.target;
+                const nodeId = node.id();
+                if (hasChildren(nodeId)) {
+                    toggleNode(nodeId);
+                }
+            });
+        }
+
+        // Initialize on load
+        initGraph();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,72 @@
+{
+  "Simple: SERVE \u2192 RECEPTION (no filters)": {
+    "count": 15360,
+    "rally_keys_hash": 4805734223776900443,
+    "avg_time_ms": 40900.78,
+    "times_ms": [
+      44704.91,
+      38735.69,
+      39261.75
+    ]
+  },
+  "SERVE \u2192 RECEPTION \u2192 ATTACK (3-step)": {
+    "count": 271,
+    "rally_keys_hash": 6161484440063270922,
+    "avg_time_ms": 44166.8,
+    "times_ms": [
+      43764.25,
+      45688.79,
+      43047.36
+    ]
+  },
+  "SERVE with POINT result": {
+    "count": 1113,
+    "rally_keys_hash": 8893789671953508607,
+    "avg_time_ms": 41138.26,
+    "times_ms": [
+      43536.12,
+      35791.16,
+      44087.48
+    ]
+  },
+  "With season filter": {
+    "count": 15360,
+    "rally_keys_hash": 4805734223776900443,
+    "avg_time_ms": 45530.19,
+    "times_ms": [
+      45931.62,
+      45133.05,
+      45525.9
+    ]
+  },
+  "With team filter": {
+    "count": 0,
+    "rally_keys_hash": 133146708735736,
+    "avg_time_ms": 41537.27,
+    "times_ms": [
+      42027.78,
+      40275.27,
+      42308.76
+    ]
+  },
+  "ATTACK \u2192 BLOCK (team opponent)": {
+    "count": 10078,
+    "rally_keys_hash": 2517780623407204420,
+    "avg_time_ms": 37733.85,
+    "times_ms": [
+      40625.22,
+      41593.3,
+      30983.01
+    ]
+  },
+  "With rally_outcome filter": {
+    "count": 2316,
+    "rally_keys_hash": -7340086687458680585,
+    "avg_time_ms": 38427.61,
+    "times_ms": [
+      41311.75,
+      43169.83,
+      30801.24
+    ]
+  }
+}
